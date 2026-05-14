@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>115年企業進出口數據看板 — 專案追蹤儀表板</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F5F4F0; --surface:#FFFFFF; --border:#E2E0DA; --border-s:#C8C5BD;
+  --txt:#1A1916; --txt2:#6B6860; --txt3:#A8A59E;
+  --blue:#1A5FBF; --blue-l:#E8F0FB;
+  --red:#C0392B; --red-l:#FDECEA;
+  --amber:#B85C00; --amber-l:#FEF3E2;
+  --green:#2D6A2D; --green-l:#EAF5EA;
+  --teal:#0E7C6B; --teal-l:#E6F5F2;
+  --purple:#6B3FA0; --purple-l:#F0EBF8;
+  --mono:'DM Mono',monospace; --sans:'Noto Sans TC',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);min-height:100vh;padding:32px 20px 60px}
+.container{max-width:920px;margin:0 auto}
+
+/* Header */
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--blue);background:var(--blue-l);padding:2px 7px;border-radius:3px;display:inline-block;margin-bottom:6px}
+.header h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px}
+.header-sub{font-size:12px;color:var(--txt2)}
+.updated{font-family:var(--mono);font-size:10px;color:var(--txt3);text-align:right;line-height:1.6;white-space:nowrap}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+.card-l{font-size:11px;color:var(--txt3);margin-bottom:6px}
+.card-v{font-family:var(--mono);font-size:28px;font-weight:500;line-height:1;margin-bottom:3px}
+.card-s{font-size:11px;color:var(--txt3)}
+
+/* Tabs */
+.tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid var(--border);overflow-x:auto}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;color:var(--txt3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .15s}
+.tab:hover{color:var(--txt2)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{display:none}
+.pane.active{display:block}
+
+/* Section */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:14px}
+.sec-title{font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:14px;letter-spacing:.02em}
+
+/* Stacked bar */
+.sbar-wrap{margin-bottom:18px}
+.sbar-wrap:last-child{margin-bottom:0}
+.sbar-label{font-size:11px;color:var(--txt3);margin-bottom:6px}
+.sbar{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--bg)}
+.sbar-seg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;transition:width .5s ease;min-width:0;overflow:hidden;white-space:nowrap}
+.sbar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.sbar-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt2)}
+.sbar-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;font-weight:500;color:var(--txt3);text-align:right;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--bg);white-space:nowrap;letter-spacing:.03em}
+th:first-child{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:14px}
+td:first-child{text-align:left;font-family:var(--sans);font-weight:500}
+tr:last-child td{border-bottom:none}
+.row-now td{background:#FAFAF8}
+.total-row td{border-top:2px solid var(--border-s);font-weight:500;background:var(--bg)}
+.badge-now{display:inline-block;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:500;margin-left:5px;background:var(--blue-l);color:var(--blue);font-family:var(--sans);vertical-align:middle}
+.muted{color:var(--txt3)}
+.pct-red{color:var(--red)}.pct-amber{color:var(--amber)}.pct-green{color:var(--green)}
+.bar-w{display:inline-block;width:48px;height:4px;background:var(--border);border-radius:2px;vertical-align:middle;margin-left:6px;overflow:hidden}
+.bar-f{height:4px;border-radius:2px;display:inline-block}
+
+/* Chart grid */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px}
+.chart-box-title{font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:14px}
+.hbar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hbar-row:last-child{margin-bottom:0}
+.hbar-name{font-size:12px;color:var(--txt);width:80px;flex-shrink:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar-track{flex:1;height:18px;background:var(--bg);border-radius:4px;overflow:hidden;position:relative}
+.hbar-fill{height:100%;border-radius:4px;transition:width .5s ease;min-width:2px}
+.hbar-val{font-family:var(--mono);font-size:11px;color:var(--txt2);width:50px;flex-shrink:0;text-align:right}
+
+/* Office table bar */
+.office-bar-w{display:inline-block;width:80px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}
+.office-bar-f{height:6px;border-radius:3px;display:inline-block}
+
+/* Loading */
+.status{text-align:center;padding:50px 0;font-size:13px;color:var(--txt3);font-family:var(--mono)}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.retry-btn{margin-top:10px;font-size:11px;font-family:var(--mono);color:var(--blue);cursor:pointer;background:none;border:1px solid var(--border);border-radius:4px;padding:3px 10px}
+
+@media(max-width:700px){
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .chart-grid{grid-template-columns:1fr}
+  .header{flex-direction:column;gap:6px}
+  .hbar-name{width:60px;font-size:11px}
+  body{padding:16px 12px 40px}
+}
+@media(max-width:480px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <div class="tag">115年韌性專案</div>
+      <h1>企業進出口數據看板</h1>
+      <div class="header-sub">專案追蹤儀表板 · 年度目標 300 家</div>
+    </div>
+    <div class="updated" id="updated">載入中…</div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="tabs" id="tabNav">
+    <div class="tab active" data-tab="0">各階段進度</div>
+    <div class="tab" data-tab="1">月度達成率</div>
+    <div class="tab" data-tab="2">廠商分析</div>
+    <div class="tab" data-tab="3">辦事處進度</div>
+  </div>
+
+  <div id="pane0" class="pane active"></div>
+  <div id="pane1" class="pane"></div>
+  <div id="pane2" class="pane"></div>
+  <div id="pane3" class="pane"></div>
+
+  <div class="status" id="status"><span class="spinner"></span>從 Google Sheets 讀取資料中…</div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwHcQ0iHXKKh6mXioPveCcdqD_KhUTA_TqzeELYRg37kQX5nsFYbWpHkV3MyRb70o5w/exec';
+const YEAR_TOTAL = 300;
+const PROJECT_MONTHS = ['4月','5月','6月','7月','8月','9月','10月','11月'];
+const _m = new Date().getMonth()+1;
+const CUR_MONTH = PROJECT_MONTHS.includes(_m+'月') ? _m+'月' : PROJECT_MONTHS[PROJECT_MONTHS.length-1];
+
+// Color palettes
+const PAL = {
+  payment: {'已繳費':'#2D6A2D','待繳費':'#B85C00'},
+  survey: {'已回填':'#2D6A2D','已調查':'#1A5FBF','待調查':'#C8C5BD'},
+  dashboard: {'已交付':'#2D6A2D','已完成':'#0E7C6B','製作中':'#1A5FBF','待確認':'#B85C00','退回修改':'#C0392B'}
+};
+const ANALYSIS_COLORS = ['#1A5FBF','#2D6A2D','#B85C00','#0E7C6B','#6B3FA0','#C0392B','#4A90D9','#5CA05C','#D4872C','#3DB8A0','#8B6BBF','#E06050'];
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.pane').forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active');
+    document.getElementById('pane'+t.dataset.tab).classList.add('active');
+  });
+});
+
+function pctColor(p){if(p===null)return{c:'muted',b:'#C8C5BD'};if(p<50)return{c:'pct-red',b:'#C0392B'};if(p<80)return{c:'pct-amber',b:'#B85C00'};return{c:'pct-green',b:'#2D6A2D'}}
+function pctBar(p,co){if(p===null)return'<span class="muted">—</span>';return'<span class="'+co.c+'">'+p+'%</span><span class="bar-w"><span class="bar-f" style="width:'+Math.min(p,100)+'%;background:'+co.b+'"></span></span>'}
+function pad(n){return String(n).padStart(2,'0')}
+
+function renderCards(d){
+  var c = d.cards;
+  var items = [
+    {l:'總報名數',v:c.totalApproved,s:'審核通過',cl:''},
+    {l:'已繳費',v:c.paid,s:'家',cl:'pct-green'},
+    {l:'待繳費',v:c.unpaid,s:'家',cl:'pct-amber'},
+    {l:'已回填問卷',v:c.surveyFilled,s:'家',cl:''},
+    {l:'已交付',v:c.delivered,s:'看板',cl:'pct-green'}
+  ];
+  document.getElementById('cards').innerHTML = items.map(function(it){
+    return '<div class="card"><div class="card-l">'+it.l+'</div><div class="card-v '+it.cl+'">'+it.v+'</div><div class="card-s">'+it.s+'</div></div>';
+  }).join('');
+}
+
+function stackedBar(data, palette, container){
+  var total = 0;
+  var keys = Object.keys(palette);
+  keys.forEach(function(k){ total += (data[k]||0); });
+  if(total===0) total=1;
+
+  var barHtml = '<div class="sbar">';
+  keys.forEach(function(k){
+    var val = data[k]||0;
+    var pct = (val/total*100);
+    if(val>0) barHtml += '<div class="sbar-seg" style="width:'+pct+'%;background:'+palette[k]+'">'+(val>0?val:'')+'</div>';
+  });
+  barHtml += '</div>';
+
+  var legHtml = '<div class="sbar-legend">';
+  keys.forEach(function(k){
+    var val = data[k]||0;
+    legHtml += '<div class="sbar-legend-item"><span class="sbar-dot" style="background:'+palette[k]+'"></span>'+k+' '+val+' 家</div>';
+  });
+  legHtml += '</div>';
+
+  container.innerHTML = barHtml + legHtml;
+}
+
+function renderTab0(d){
+  var html = '';
+  // 繳費狀態
+  html += '<div class="sec"><div class="sec-title">繳費狀態</div><div id="bar-payment"></div></div>';
+  // 需求調查進度
+  html += '<div class="sec"><div class="sec-title">需求調查進度</div><div id="bar-survey"></div></div>';
+  // 看板製作進度
+  html += '<div class="sec"><div class="sec-title">看板製作進度</div><div id="bar-dashboard"></div></div>';
+
+  document.getElementById('pane0').innerHTML = html;
+  stackedBar(d.payment, PAL.payment, document.getElementById('bar-payment'));
+  stackedBar(d.survey, PAL.survey, document.getElementById('bar-survey'));
+  stackedBar(d.dashboard, PAL.dashboard, document.getElementById('bar-dashboard'));
+}
+
+function renderTab1(d){
+  var monthly = d.monthly||[];
+  if(!monthly.length){document.getElementById('pane1').innerHTML='<div class="sec"><p class="muted">無月度資料</p></div>';return;}
+
+  var cumT=0,cumA=0;
+  var rows='';
+  monthly.forEach(function(r){
+    cumT+=r.target;
+    if(r.actual!==null) cumA+=r.actual;
+    var mp=r.actual!==null?Math.round(r.actual/r.target*100):null;
+    var yp=r.actual!==null?Math.round(cumA/YEAR_TOTAL*100):null;
+    var mc=pctColor(mp),yc=pctColor(yp);
+    var isNow=r.month===CUR_MONTH;
+    var isFut=r.actual===null;
+    rows+='<tr'+(isNow?' class="row-now"':'')+'>';
+    rows+='<td>'+r.month+(isNow?'<span class="badge-now">本月</span>':'')+'</td>';
+    rows+='<td>'+(isFut?'<span class="muted">'+r.target+'</span>':r.target)+'</td>';
+    rows+='<td>'+(r.actual!==null?r.actual:'<span class="muted">—</span>')+'</td>';
+    rows+='<td>'+pctBar(mp,mc)+'</td>';
+    rows+='<td>'+(isFut?'<span class="muted">'+cumT+'</span>':cumT)+'</td>';
+    rows+='<td>'+(yp!==null?cumA:'<span class="muted">—</span>')+'</td>';
+    rows+='<td>'+pctBar(yp,yc)+'</td>';
+    rows+='</tr>';
+  });
+
+  var totA=monthly.filter(function(r){return r.actual!==null}).reduce(function(s,r){return s+r.actual},0);
+  var totP=Math.round(totA/YEAR_TOTAL*100);
+  var tc=pctColor(totP);
+  rows+='<tr class="total-row"><td>年度合計</td><td>'+YEAR_TOTAL+'</td><td>'+totA+'</td><td>'+pctBar(totP,tc)+'</td><td>—</td><td>—</td><td>—</td></tr>';
+
+  document.getElementById('pane1').innerHTML='<div class="sec" style="padding:0;overflow:auto"><table><thead><tr><th>月份</th><th>月度目標</th><th>月度實績</th><th>月度達成率</th><th>年度累計目標</th><th>年度累計實績</th><th>年度達成率</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function hBarChart(title, data, container){
+  var keys = Object.keys(data).filter(function(k){return data[k]>0});
+  if(keys.length===0){container.innerHTML='<p class="muted" style="font-size:12px">無資料</p>';return;}
+  keys.sort(function(a,b){return data[b]-data[a]});
+  var max = data[keys[0]]||1;
+
+  var html = '';
+  keys.forEach(function(k,i){
+    var val = data[k];
+    var pct = Math.round(val/max*100);
+    var color = ANALYSIS_COLORS[i % ANALYSIS_COLORS.length];
+    html += '<div class="hbar-row">';
+    html += '<div class="hbar-name" title="'+k+'">'+k+'</div>';
+    html += '<div class="hbar-track"><div class="hbar-fill" style="width:'+pct+'%;background:'+color+'"></div></div>';
+    html += '<div class="hbar-val">'+val+' 家</div>';
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function renderTab2(d){
+  var html = '<div class="chart-grid">';
+  html += '<div class="chart-box"><div class="chart-box-title">資本額分佈</div><div id="chart-capital"></div></div>';
+  html += '<div class="chart-box"><div class="chart-box-title">地區分佈</div><div id="chart-region"></div></div>';
+  html += '<div class="chart-box"><div class="chart-box-title">縣市分佈</div><div id="chart-city"></div></div>';
+  html += '<div class="chart-box"><div class="chart-box-title">產業別分佈</div><div id="chart-industry"></div></div>';
+  html += '</div>';
+  document.getElementById('pane2').innerHTML = html;
+
+  hBarChart('資本額', d.capital||{}, document.getElementById('chart-capital'));
+  hBarChart('地區', d.region||{}, document.getElementById('chart-region'));
+  hBarChart('縣市', d.city||{}, document.getElementById('chart-city'));
+  hBarChart('產業別', d.industry||{}, document.getElementById('chart-industry'));
+}
+
+function renderTab3(d){
+  var offices = d.office||[];
+  if(!offices.length){document.getElementById('pane3').innerHTML='<div class="sec"><p class="muted">無辦事處資料</p></div>';return;}
+
+  var maxKpi = Math.max.apply(null, offices.map(function(o){return o.kpi||1}));
+  var rows = '';
+  offices.forEach(function(o){
+    var paidPct = o.kpi>0?Math.round(o.paid/o.kpi*100):0;
+    var co = pctColor(paidPct);
+    rows += '<tr>';
+    rows += '<td>'+o.name+'</td>';
+    rows += '<td>'+o.total+'</td>';
+    rows += '<td>'+o.paid+'</td>';
+    rows += '<td>'+o.kpi+'</td>';
+    rows += '<td>'+pctBar(paidPct,co)+'</td>';
+    rows += '</tr>';
+  });
+
+  document.getElementById('pane3').innerHTML='<div class="sec" style="padding:0;overflow:auto"><table><thead><tr><th>辦事處</th><th>總報名數</th><th>已繳費</th><th>年度 KPI</th><th>達標率</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+async function init(){
+  document.getElementById('status').style.display='block';
+  document.getElementById('status').innerHTML='<span class="spinner"></span>從 Google Sheets 讀取資料中…';
+  try{
+    var res = await fetch(API);
+    var d = await res.json();
+    document.getElementById('status').style.display='none';
+
+    var now=new Date();
+    document.getElementById('updated').innerHTML='資料讀取時間<br>'+now.getFullYear()+'/'+pad(now.getMonth()+1)+'/'+pad(now.getDate())+' '+pad(now.getHours())+':'+pad(now.getMinutes());
+
+    renderCards(d);
+    renderTab0(d);
+    renderTab1(d);
+    renderTab2(d);
+    renderTab3(d);
+  }catch(e){
+    document.getElementById('status').className='status';
+    document.getElementById('status').style.color='var(--red)';
+    document.getElementById('status').innerHTML='無法讀取資料，請確認 Apps Script 已正確部署。<br><button class="retry-btn" onclick="init()">重新載入</button>';
+  }
+}
+
+init();
+setInterval(init, 5*60*1000);
+</script>
+</body>
+</html>
